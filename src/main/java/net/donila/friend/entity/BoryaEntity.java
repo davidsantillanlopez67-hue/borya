@@ -227,6 +227,7 @@ public class BoryaEntity extends WalkerEntity implements Faced, Speaks {
     private int ударовВоСне;
     private long ударыВоСнеС = -1L;
     private long обиделсяДо = -1L;
+    private final Rencor rencor = new Rencor();
     public static final long УДАРЫ_ОКНО = 2400L;
     private UUID дуетсяНа;
     private long дуетсяДо = -1L;
@@ -638,6 +639,7 @@ public class BoryaEntity extends WalkerEntity implements Faced, Speaks {
 
             if (!this.level().isClientSide) {
                 long сейчас = this.level().getGameTime();
+                this.rencorTick(сейчас);
                 boolean злится = сейчас < this.обиделсяДо && this.isAlive() && !this.isSleeping() && !this.вОбмороке();
                 Task дело = this.tasks.current();
                 boolean важное = this.bubble.говорит() || дело instanceof Boom || дело instanceof Fear;
@@ -863,6 +865,10 @@ public class BoryaEntity extends WalkerEntity implements Faced, Speaks {
             this.толкнули(игрок);
         }
 
+        if (больно && !this.level().isClientSide && откуда.getEntity() instanceof Player ударивший && !ударивший.isSpectator()) {
+            this.rencorOfensa(Rencor.GOLPE);
+        }
+
         if (вЩит && сколько > 0.0F) {
             this.playSound(SoundEvents.SHIELD_BLOCK, 1.0F, 0.8F + this.level().random.nextFloat() * 0.4F);
         }
@@ -1067,6 +1073,7 @@ public class BoryaEntity extends WalkerEntity implements Faced, Speaks {
     public void обиделсяЗаСтену(long когда) {
         this.обиделсяДо = когда;
         this.обидаЗаСтенуДо = когда;
+        this.rencorOfensa(Rencor.PARED);
     }
 
     public boolean злитсяЗаСтену() {
@@ -1076,6 +1083,7 @@ public class BoryaEntity extends WalkerEntity implements Faced, Speaks {
     public void обиделсяЗаДобычу(long когда) {
         this.обиделсяДо = когда;
         this.обидаЗаДобычуДо = когда;
+        this.rencorOfensa(Rencor.BOTIN);
     }
 
     public boolean злитсяЗаДобычу() {
@@ -1085,6 +1093,7 @@ public class BoryaEntity extends WalkerEntity implements Faced, Speaks {
     public void обиделсяЗаВоду(long когда) {
         this.обиделсяДо = когда;
         this.обидаЗаВодуДо = когда;
+        this.rencorOfensa(Rencor.AGUA);
     }
 
     public boolean злитсяЗаВоду() {
@@ -1094,6 +1103,7 @@ public class BoryaEntity extends WalkerEntity implements Faced, Speaks {
     public void обиделсяЗаПечку(long когда) {
         this.обиделсяДо = когда;
         this.обидаЗаПечкуДо = когда;
+        this.rencorOfensa(Rencor.HORNO);
     }
 
     public boolean злитсяЗаПечку() {
@@ -1470,6 +1480,53 @@ public class BoryaEntity extends WalkerEntity implements Faced, Speaks {
 
     public boolean сдачиДогоняет() {
         return this.сдачиКому != null && this.сдачиДогоняетС >= 0L;
+    }
+
+    /** Barra de rencor (versión no oficial). */
+    public Rencor rencor() {
+        return this.rencor;
+    }
+
+    public int rencorNivel() {
+        return this.rencor.nivel();
+    }
+
+    private void rencorOfensa(int tipo) {
+        if (this.level().isClientSide) {
+            return;
+        }
+        int antes = this.rencor.nivel();
+        this.rencor.ofensa(tipo, this.level().getGameTime());
+        this.rencorAviso(antes, this.rencor.nivel());
+    }
+
+    private void rencorTick(long сейчас) {
+        int antes = this.rencor.nivel();
+        if (this.rencor.tick(сейчас) > 0) {
+            this.rencorAviso(antes, this.rencor.nivel());
+        }
+        if (this.rencor.nivel() >= 2 && this.isAlive() && this.обиделсяДо < сейчас + 100L) {
+            this.обиделсяДо = сейчас + 200L;
+        }
+    }
+
+    private void rencorAviso(int antes, int ahora) {
+        if (antes == ahora) {
+            return;
+        }
+        String texto = ahora > antes
+            ? (ahora == 1 ? "Borya está algo enojado contigo."
+                : ahora == 2 ? "Borya está muy enojado. Casi no te obedece."
+                : "Borya te odia. Ya no te obedece.")
+            : (ahora == 0 ? "Borya ya no está enojado contigo."
+                : ahora == 1 ? "Borya se está calmando."
+                : "Borya sigue enojado, pero ya te odia menos.");
+        Player jugador = this.level().getNearestPlayer(
+            this.getX(), this.getY(), this.getZ(), 64.0, кто -> EntitySelector.NO_SPECTATORS.test(кто)
+        );
+        if (jugador != null) {
+            jugador.displayClientMessage(Component.literal(texto), true);
+        }
     }
 
     public boolean злится() {
@@ -3342,6 +3399,7 @@ public class BoryaEntity extends WalkerEntity implements Faced, Speaks {
         this.разбудилиДоУтра = tag.getBoolean("РазбудилиДоУтра");
         this.разбудилиБезСил = tag.getBoolean("РазбудилиБезСил");
         this.обиделсяДо = tag.contains("ОбиделсяДо") ? Math.min(tag.getLong("ОбиделсяДо"), this.level().getGameTime() + 1200L) : -1L;
+        this.rencor.cargar(tag);
         this.обидаЗаСтенуДо = tag.getBoolean("ОбидаЗаСтену") ? this.обиделсяДо : -1L;
         this.ударовВоСне = tag.getInt("УдаровВоСне");
         this.ударыВоСнеС = tag.contains("УдарыВоСнеС") ? Math.min(tag.getLong("УдарыВоСнеС"), this.level().getGameTime()) : -1L;
@@ -3442,6 +3500,7 @@ public class BoryaEntity extends WalkerEntity implements Faced, Speaks {
         tag.putBoolean("РазбудилиДоУтра", this.разбудилиДоУтра);
         tag.putBoolean("РазбудилиБезСил", this.разбудилиБезСил);
         tag.putLong("ОбиделсяДо", this.обиделсяДо);
+        this.rencor.guardar(tag);
         tag.putBoolean("ОбидаЗаСтену", this.обиделсяДо == this.обидаЗаСтенуДо);
         tag.putInt("УдаровВоСне", this.ударовВоСне);
         tag.putLong("УдарыВоСнеС", this.ударыВоСнеС);
