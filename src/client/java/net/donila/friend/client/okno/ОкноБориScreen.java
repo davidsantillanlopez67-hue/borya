@@ -200,6 +200,13 @@ public final class ОкноБориScreen extends Screen implements MenuAccess<�
             pose.popPose();
             if (раскрыта) {
                 this.боря(g, с, mouseX, mouseY);
+                PoseStack pilaRencor = g.pose();
+                pilaRencor.pushPose();
+                pilaRencor.translate(this.x0, this.y0, 200.0F);
+                pilaRencor.scale(this.k, this.k, 1.0F);
+                RenderSystem.enableBlend();
+                this.rencor(g, с);
+                pilaRencor.popPose();
                 double а = 1.0 - плавно(зажать((t - 165.0) / 150.0, 0.0, 1.0));
                 if (а > 0.002) {
                     pose.pushPose();
@@ -649,6 +656,33 @@ public final class ОкноБориScreen extends Screen implements MenuAccess<�
 
     private static float доля(float сколько, float из) {
         return из <= 0.0F ? 0.0F : Math.max(0.0F, Math.min(1.0F, сколько / из));
+    }
+
+    /** Barra de rencor (versión no oficial): solo aparece cuando Borya está enojado. */
+    private void rencor(GuiGraphics g, ОкноБориСостояние с) {
+        if (с == null || с.rencor() <= 0) {
+            return;
+        }
+
+        int nivel = Math.min(3, с.rencor());
+        int x1 = БОРЯ_X1 + 8;
+        int x2 = БОРЯ_X2 - 8;
+        int y = БОРЯ_Y2 - 24;
+        String[] nombres = new String[]{"", "Rencor: enojado", "Rencor: odio", "Rencor: odio absoluto"};
+        int[] colores = new int[]{0, 0xFFE8B030, 0xFFE06A20, 0xFFD02020};
+        g.fill(x1 - 3, y - 13, x2 + 3, y + 14, 0xB0000000);
+        g.drawString(this.font, nombres[nivel], x1, y - 10, colores[nivel], true);
+        int ancho = (x2 - x1 - 4) / 3;
+
+        for (int i = 0; i < 3; i++) {
+            int a = x1 + i * (ancho + 2);
+            g.fill(a, y, a + ancho, y + 8, 0xFF101010);
+            g.fill(a + 1, y + 1, a + ancho - 1, y + 7, i < nivel ? colores[i + 1] : 0xFF2A2A2A);
+        }
+
+        int total = x2 - x1;
+        g.fill(x1, y + 10, x2, y + 12, 0xFF101010);
+        g.fill(x1, y + 10, x1 + Math.round(total * с.rencorFalta()), y + 12, colores[nivel]);
     }
 
     private void полоса(GuiGraphics g, ResourceLocation значок, int y, float доля, int цвет, int свет, int тень) {

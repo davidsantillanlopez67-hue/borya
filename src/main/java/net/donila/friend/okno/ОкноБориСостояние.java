@@ -29,7 +29,9 @@ public record ОкноБориСостояние(
     float дождь,
     float гроза,
     float блоки,
-    int вещи
+    int вещи,
+    int rencor,
+    float rencorFalta
 ) implements CustomPacketPayload {
     public static final Type<ОкноБориСостояние> TYPE = new Type<>(McFriend.id("borya_window_state"));
     public static final StreamCodec<RegistryFriendlyByteBuf, ОкноБориСостояние> CODEC = StreamCodec.of(
@@ -60,7 +62,9 @@ public record ОкноБориСостояние(
             б.level().getRainLevel(1.0F),
             б.level().getThunderLevel(1.0F),
             б.запасБлоков().доляВОкне(б),
-            б.запасДерева().вещиВОкне() | б.запасЖелеза().вОкне()
+            б.запасДерева().вещиВОкне() | б.запасЖелеза().вОкне(),
+            б.rencor().nivel(),
+            б.rencor().fraccion(б.level().getGameTime())
         );
     }
 
@@ -85,6 +89,8 @@ public record ОкноБориСостояние(
         buf.writeFloat(с.гроза);
         buf.writeFloat(с.блоки);
         buf.writeVarInt(с.вещи);
+        buf.writeByte(с.rencor);
+        buf.writeFloat(с.rencorFalta);
     }
 
     private static ОкноБориСостояние прочитать(RegistryFriendlyByteBuf buf) {
@@ -108,7 +114,9 @@ public record ОкноБориСостояние(
             buf.readFloat(),
             buf.readFloat(),
             buf.readFloat(),
-            buf.readVarInt()
+            buf.readVarInt(),
+            buf.readByte(),
+            buf.readFloat()
         );
     }
 

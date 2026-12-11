@@ -1508,6 +1508,46 @@ public class BoryaEntity extends WalkerEntity implements Faced, Speaks {
         if (this.rencor.nivel() >= 2 && this.isAlive() && this.обиделсяДо < сейчас + 100L) {
             this.обиделсяДо = сейчас + 200L;
         }
+        if (this.rencor.nivel() > 0
+            && this.tickCount % 200 == 0
+            && this.getRandom().nextInt(5) == 0
+            && this.isAlive()
+            && !this.isSleeping()
+            && !this.вОбмороке()) {
+            this.rencorHabla();
+        }
+    }
+
+    /** Frases espontáneas según el nivel de rencor (solo si hay un jugador cerca). */
+    private void rencorHabla() {
+        Player jugador = this.level().getNearestPlayer(
+            this.getX(), this.getY(), this.getZ(), 10.0, кто -> EntitySelector.NO_SPECTATORS.test(кто)
+        );
+        if (jugador == null) {
+            return;
+        }
+        int nivel = this.rencor.nivel();
+        ResourceLocation вид = nivel >= 3
+            ? (this.distanceTo(jugador) < 4.0F ? Lines.RENCOR_CONTACTO : Lines.RENCOR_ODIO_ABSOLUTO)
+            : (nivel == 2 ? Lines.RENCOR_DESCONFIANZA : Lines.RENCOR_ENOJO);
+        this.ворчать(вид, Set.of(), jugador);
+    }
+
+    /** El jugador le pide perdón a Borya (opción de la rueda). Una vez por día de Minecraft. */
+    public void rencorPerdonar(Player jugador) {
+        if (this.level().isClientSide || this.rencor.nivel() <= 0) {
+            return;
+        }
+        long ahora = this.level().getGameTime();
+        if (this.rencor.perdon(ahora)) {
+            this.said().забыть(Lines.RENCOR_RECONCILIACION);
+            this.ворчать(Lines.RENCOR_RECONCILIACION, Set.of(), jugador);
+            jugador.displayClientMessage(Component.literal("Borya escuchó tu disculpa. Su enojo bajará más rápido."), true);
+        } else {
+            this.said().забыть(Lines.RENCOR_DESCONFIANZA);
+            this.ворчать(Lines.RENCOR_DESCONFIANZA, Set.of(), jugador);
+            jugador.displayClientMessage(Component.literal("Borya ya te escuchó hoy. Vuelve a intentarlo mañana."), true);
+        }
     }
 
     private void rencorAviso(int antes, int ahora) {
@@ -1527,6 +1567,12 @@ public class BoryaEntity extends WalkerEntity implements Faced, Speaks {
         if (jugador != null) {
             jugador.displayClientMessage(Component.literal(texto), true);
         }
+
+        ResourceLocation вид = ahora > antes
+            ? (ahora == 1 ? Lines.RENCOR_ENOJO : (ahora == 2 ? Lines.RENCOR_ODIO : Lines.RENCOR_ODIO_ABSOLUTO))
+            : Lines.RENCOR_PERDON;
+        this.said().забыть(вид);
+        this.ворчать(вид, Set.of(), jugador);
     }
 
     public boolean злится() {

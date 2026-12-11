@@ -140,6 +140,15 @@ public final class Lines {
     public static final ResourceLocation ЗА_МНОЙ_ХВАТИТ = McFriend.id("follow_release");
     public static final ResourceLocation ДАЛ_СДАЧИ = McFriend.id("hit_back");
     public static final ResourceLocation ЗЛЮСЬ = McFriend.id("angry_refuse");
+    public static final ResourceLocation RENCOR_ENOJO = McFriend.id("resentment/anger");
+    public static final ResourceLocation RENCOR_ODIO = McFriend.id("resentment/hatred");
+    public static final ResourceLocation RENCOR_ODIO_ABSOLUTO = McFriend.id("resentment/absolute_hatred");
+    public static final ResourceLocation RENCOR_RECONCILIACION = McFriend.id("resentment/reconciliation");
+    public static final ResourceLocation RENCOR_PERDON = McFriend.id("resentment/forgiveness");
+    public static final ResourceLocation RENCOR_RECHAZO = McFriend.id("resentment/refusal");
+    public static final ResourceLocation RENCOR_DESCONFIANZA = McFriend.id("resentment/distrust");
+    public static final ResourceLocation RENCOR_CONTACTO = McFriend.id("resentment/contact");
+    public static final ResourceLocation RENCOR_DESOBEDIENCIA = McFriend.id("resentment/disobedience");
     public static final ResourceLocation ШАХТА_НЕ_ПОЛЕЗУ = McFriend.id("follow_mine_stop");
     public static final ResourceLocation ШАХТА_ДОМОЙ = McFriend.id("follow_mine_home");
     public static final ResourceLocation ШАХТА_ВЫШЕЛ = McFriend.id("follow_mine_out");
@@ -733,6 +742,15 @@ public final class Lines {
     );
     private static final List<ResourceLocation> НЕ_ЗВЕРИ = List.of(
         МЫСЛЬ,
+        RENCOR_ENOJO,
+        RENCOR_ODIO,
+        RENCOR_ODIO_ABSOLUTO,
+        RENCOR_RECONCILIACION,
+        RENCOR_PERDON,
+        RENCOR_RECHAZO,
+        RENCOR_DESCONFIANZA,
+        RENCOR_CONTACTO,
+        RENCOR_DESOBEDIENCIA,
         ЖЕЛЕЗО_ДАЙ,
         ЖЕЛЕЗО_СПАСИБО,
         ЖЕЛЕЗО_БЕЗ_ПРОСЬБЫ,
@@ -1639,6 +1657,11 @@ public final class Lines {
 
     public static boolean знаем(Entity кто) {
         return знаем(имя(кто));
+    }
+
+    /** Con rencor 2 o 3, Borya rechaza con frases propias en vez de las de enojo normales. */
+    public static ResourceLocation rencorRechazo(int nivel, ResourceLocation normal) {
+        return nivel >= 3 ? RENCOR_DESOBEDIENCIA : (nivel == 2 ? RENCOR_RECHAZO : normal);
     }
 
     public static boolean знаем(ResourceLocation вид) {
